@@ -5,6 +5,7 @@
 
 import { lanePower, drainLane } from './engine.js';
 import { HOUSES } from './data.js';
+import { cardPaintingHTML, captainArtStyle } from './art.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -21,22 +22,26 @@ export function handCardHTML(card, index, selected, ink) {
   const classes = ['hand-card'];
   if (selected) classes.push('selected');
   if (card.cost > ink) classes.push('unaffordable');
-  return `<button class="${classes.join(' ')}" data-hand="${index}" title="${card.text}">
+  return `<button class="${classes.join(' ')}" data-hand="${index}" title="${card.text}" style="--house:${card.color};--tilt:${(index - 2) * 2.2}deg">
+    ${cardPaintingHTML(card, 'hc-art')}
+    <span class="hc-shade"></span>
     <span class="hc-key">${index + 1}</span>
     <span class="hc-top"><span class="hc-cost">${card.cost}</span>
     <span class="hc-power">${card.power}<small> PWR</small></span></span>
-    <span class="hc-suit" style="color:${card.color === '#e8e4d8' ? '#8a6a3b' : card.color}">${card.suit}</span>
-    <span class="hc-name">${card.name}</span>
-    <span class="hc-tide"><span class="hc-flood">${arrows.flood}</span><span class="hc-drain">${arrows.drain}</span></span>
-    <span class="hc-text">${card.text}</span>
+    <span class="hc-plate">
+      <span class="hc-name">${card.suit} ${card.name}</span>
+      <span class="hc-tide"><span class="hc-flood">${arrows.flood}</span><span class="hc-drain">${arrows.drain}</span></span>
+      <span class="hc-text">${card.text}</span>
+    </span>
   </button>`;
 }
 
 function laneCardHTML(card, enemy) {
   const arrows = tideArrows(card);
-  return `<div class="lane-card${enemy ? ' enemy-card' : ''}">
-    <span class="lc-power">${card.power} PWR</span>
-    <span><span class="lc-name">${card.suit} ${card.name}</span><br>
+  return `<div class="lane-card${enemy ? ' enemy-card' : ''}" style="--house:${card.color}">
+    ${cardPaintingHTML(card, 'lc-art')}
+    <span class="lc-power">${card.power}<small>PWR</small></span>
+    <span class="lc-body"><span class="lc-name">${card.suit} ${card.name}</span><br>
     <span class="lc-sub">cost ${card.cost} · ${arrows.flood} · ${arrows.drain}</span></span>
   </div>`;
 }
@@ -59,7 +64,8 @@ export function renderLanes(state, selectedLane) {
       ? lane.player.map((c) => laneCardHTML(c, false)).join('')
       : '<div class="empty-slot">click to play the picked card here</div>';
     return `<section class="lane${lane.water < 0 ? ' drained' : ''}${i === selectedLane ? ' target' : ''}" data-lane="${i}">
-      <div class="water-fill" style="height:${fillPct}%"></div>
+      <div class="lane-scene"></div>
+      <div class="water-fill" style="height:${fillPct}%"><i class="wave wave-a"></i><i class="wave wave-b"></i><i class="foam"></i></div>
       <div class="lane-head"><span>LANE ${i + 1}</span><span class="water-badge">${waterLabel(lane.water)}</span></div>
       <div class="lane-slot"><div class="slot-label">captain ${theirs} PWR</div>${enemyCards}</div>
       <div class="lane-power">${mine} PWR yours &nbsp;vs&nbsp; ${theirs} PWR theirs${mine > theirs && mine > 0 ? ` → harbour −${mine - theirs}` : theirs > mine ? ` → your harbour −${theirs - mine}` : ''}</div>
@@ -71,7 +77,9 @@ export function renderLanes(state, selectedLane) {
 export function renderTable(state, ui) {
   $('enemy-life').textContent = Math.max(0, state.enemyLife);
   $('player-life').textContent = Math.max(0, state.playerLife);
-  $('captain-name').textContent = `🏴 ${state.captain.name}`;
+  $('captain-name').textContent = state.captain.name;
+  const portrait = $('captain-portrait');
+  if (portrait) portrait.setAttribute('style', captainArtStyle(Math.floor((state.captain.id ?? 0) / 12)));
   $('port-line').textContent =
     `${state.port.name} · ${state.port.coast} · ${state.captain.faction} · ${state.port.hazard.name}: ${state.port.hazard.text}`;
   $('ink').textContent = '●'.repeat(Math.max(0, state.ink)) + '○'.repeat(Math.max(0, state.maxInk - state.ink));

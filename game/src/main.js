@@ -7,9 +7,10 @@ import {
   newDuel, playCard, endTurn, planIntent, draftOffers, voyageRoute, refitOffers,
   evaluateFeats, foldDuelIntoLifetime, dailySeed, rng,
 } from './engine.js';
-import { COUNTS, FEATS, MODES, PORTS, CAPTAINS } from './data.js';
+import { COUNTS, FEATS, MODES, PORTS, CAPTAINS, CARD_POOL } from './data.js';
 import { renderTable, handCardHTML, houseLegendHTML } from './render.js';
 import { sfx } from './audio.js';
+import { splashHTML } from './art.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -161,6 +162,7 @@ function countStrip() {
 
 function showTitle() {
   showOverlay('⚓ The Drowned Ledger', `
+    ${splashHTML('title')}
     <p class="big-twist">The old port sank, but its clerks still duel for the harbours.
     <b class="f">Every card you play floods its lane</b> — your cards there fight harder —
     and <b class="d">drains a neighbouring lane</b>, where yours are exposed and the captain's feed.
@@ -277,6 +279,7 @@ function showWin() {
     }, 0);
   }
   showOverlay('🌊 Harbour drowned — you win', `
+    ${splashHTML('win')}
     <div class="end-banner"><div class="end-icon">🏆⚓</div>
     <h3 class="win-text">${state.port.name} is yours</h3>
     <p>${state.captain.name} of the ${state.captain.faction} strikes their colours.
@@ -314,6 +317,7 @@ function advanceVoyage() {
 
 function showLoss() {
   showOverlay('🌊 Your harbour drowns — defeat', `
+    ${splashHTML('loss')}
     <div class="end-banner"><div class="end-icon">🪦🌊</div>
     <h3 class="lose-text">The ledger closes on ${state.port.name}</h3>
     <p>${state.captain.name} floods the last lane and your harbour goes under.
@@ -412,13 +416,15 @@ function stageCover() {
     'Blue lanes are flooded for you, brown lanes drained and exposed — every card moves two lanes. End the turn to clash.');
   // Two honest plays so the table shows flooded + drained lanes,
   // cards lying in lanes, and a hand still to play.
-  state.ink = 7;
-  state.maxInk = 7;
-  const affordable = () => state.hand.findIndex((c) => c.cost <= state.ink);
-  let idx = affordable();
-  if (idx >= 0) playCard(state, idx, 0);
-  idx = affordable();
-  if (idx >= 0) playCard(state, idx, 1);
+  state.ink = 9;
+  state.maxInk = 9;
+  // A real mid-duel hand, picked from the pool and played through
+  // the engine: kraken and coral commit, the rest stay in hand.
+  const pick = (h, r, e) => CARD_POOL[h * 72 + r * 6 + e];
+  state.hand = [pick(4, 9, 0), pick(5, 7, 5), pick(9, 10, 1),
+    pick(0, 6, 2), pick(11, 8, 4), pick(2, 5, 0), pick(10, 7, 5)];
+  playCard(state, 0, 0);
+  playCard(state, 0, 1);
   state.ink = 2;
   state.maxInk = 5;
   // A captain card already committed to the drained lane.
