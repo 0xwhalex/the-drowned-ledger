@@ -1,0 +1,258 @@
+/* style.css — The Drowned Ledger table.
+   A flooded customs house at night: deep harbour navy, wet brass,
+   parchment cards. Water is always blue and rising; drained lanes
+   are always cracked mud-brown, so the twist reads at a glance. */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: #06121e radial-gradient(1100px 600px at 50% -10%, #123a55 0%, #06121e 65%);
+  color: #e9e2cf;
+  font-family: Georgia, 'Times New Roman', serif;
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+#stage {
+  width: 1280px;
+  height: 720px;
+  margin: 0 auto;
+  transform-origin: top center;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 14px;
+  gap: 8px;
+}
+
+button {
+  font-family: inherit;
+  background: linear-gradient(#2b5876, #1b3d55);
+  color: #f4ead5;
+  border: 1px solid #c9a86a;
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+  font-size: 14px;
+}
+button:hover { background: linear-gradient(#376c8f, #234a66); }
+button.active { background: linear-gradient(#c9a86a, #9a7d45); color: #1c1408; font-weight: bold; }
+
+/* ---------- top bar ---------- */
+#topbar { display: flex; align-items: center; gap: 16px; height: 58px; }
+#title-block { flex: 1; min-width: 0; }
+#title-block h1 { font-size: 30px; letter-spacing: 0.5px; color: #f2c14e; text-shadow: 0 2px 0 #0009; }
+#tagline { font-size: 15px; color: #cfe3ee; white-space: nowrap; }
+.flood-word { color: #5ec8f2; }
+.drain-word { color: #e0a458; }
+#modes { display: flex; gap: 6px; }
+#top-buttons { display: flex; gap: 6px; }
+
+/* ---------- table layout ---------- */
+#table { display: flex; gap: 12px; flex: 1; min-height: 0; }
+#board { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+#side {
+  width: 248px;
+  background: linear-gradient(#10293d, #0a1d2e);
+  border: 1px solid #c9a86a66;
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+}
+#side h2 { font-size: 17px; color: #f2c14e; border-bottom: 1px solid #c9a86a55; padding-bottom: 6px; }
+#ledger { flex: 1; overflow-y: auto; font-size: 13.5px; line-height: 1.45; padding-top: 8px; }
+#ledger p { margin-bottom: 5px; color: #d8e6ef; }
+#ledger p:last-child { color: #ffe9a8; }
+#side-foot { border-top: 1px solid #c9a86a55; padding-top: 8px; font-size: 12.5px; color: #a9c3d4; }
+.keys { margin-top: 4px; color: #7fa3ba; }
+
+/* ---------- harbour bars ---------- */
+.harbour-bar {
+  display: flex; align-items: center; gap: 14px;
+  border-radius: 12px; padding: 8px 14px;
+  border: 1px solid #c9a86a66;
+}
+.harbour-bar.enemy { background: linear-gradient(#3d1f24, #2a1418); min-height: 92px; }
+.harbour-bar.player { background: linear-gradient(#123a2e, #0b2820); min-height: 62px; }
+.harbour-life { text-align: center; min-width: 92px; }
+.harbour-life span { display: block; font-size: 42px; font-weight: bold; line-height: 1; }
+.enemy .harbour-life span { color: #ff9d8a; }
+.player .harbour-life span { color: #8fe3b0; }
+.harbour-life label, #ink-box label, #shield-box label,
+#salvage-box label, #turn-box label, #intent-box label {
+  display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #b9cdd9;
+}
+#enemy-identity { min-width: 230px; }
+#captain-name { font-size: 21px; font-weight: bold; color: #ffd9c9; }
+#port-line { font-size: 13.5px; color: #d9b8a6; }
+#enemy-hand { display: flex; gap: 6px; flex: 1; justify-content: center; }
+.card-back {
+  width: 52px; height: 74px; border-radius: 7px;
+  background: repeating-linear-gradient(45deg, #274b63 0 6px, #1b3d55 6px 12px);
+  border: 2px solid #c9a86a;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; color: #f2c14e;
+}
+.card-back.intent { border-color: #ff9d8a; box-shadow: 0 0 0 2px #ff9d8a88, 0 0 14px #ff9d8a66; }
+#intent-box { min-width: 150px; text-align: right; }
+#intent { font-size: 15px; color: #ffb59d; font-weight: bold; }
+#ink { font-size: 20px; color: #5ec8f2; letter-spacing: 2px; }
+#shield, #salvage, #turn { font-size: 22px; font-weight: bold; color: #f4ead5; }
+#btn-end {
+  margin-left: auto; font-size: 18px; font-weight: bold; padding: 12px 22px;
+  background: linear-gradient(#c0392b, #922b21); border-color: #f2c14e;
+}
+#btn-end:hover { background: linear-gradient(#d64541, #a93226); }
+
+/* ---------- the three tide lanes ---------- */
+#lanes { display: flex; gap: 10px; flex: 1; min-height: 0; }
+.lane {
+  flex: 1; position: relative; overflow: hidden;
+  border-radius: 12px; border: 2px solid #38617e;
+  background: linear-gradient(#0d2c42, #081c2c);
+  display: flex; flex-direction: column; padding: 8px;
+  cursor: pointer;
+}
+.lane:hover { border-color: #5ec8f2; }
+.lane.target { border-color: #f2c14e; box-shadow: 0 0 0 2px #f2c14e77, inset 0 0 24px #f2c14e22; }
+.lane .water-fill {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(#2e9fd8cc, #14648fcc);
+  border-top: 3px solid #8fdcff;
+  transition: height 0.45s ease;
+  pointer-events: none;
+}
+.lane.drained { background: linear-gradient(#3a2a18, #241a0e); border-color: #8a6a3b; }
+.lane.drained .water-fill { background: linear-gradient(#8a5a2bcc, #5e3c1acc); border-top-color: #e0a458; }
+.lane-head {
+  position: relative; z-index: 2; display: flex; justify-content: space-between;
+  align-items: center; font-size: 14px; font-weight: bold; color: #dff2ff;
+  text-shadow: 0 1px 2px #000;
+}
+.water-badge {
+  background: #0a2e47; border: 1px solid #5ec8f2; border-radius: 999px;
+  padding: 2px 10px; font-size: 14px; color: #aee6ff;
+}
+.lane.drained .water-badge { background: #3a2408; border-color: #e0a458; color: #ffd9a8; }
+.lane-slot { position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; gap: 5px; justify-content: center; }
+.slot-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #9fc6dc; text-align: center; }
+.lane.drained .slot-label { color: #d9b98a; }
+.lane-power { position: relative; z-index: 2; text-align: center; font-size: 15px; font-weight: bold; color: #ffe9a8; text-shadow: 0 1px 2px #000; }
+
+/* a card lying in a lane: wide, readable, power first */
+.lane-card {
+  display: flex; align-items: center; gap: 8px;
+  background: linear-gradient(#f7ecd2, #e9d9b4);
+  color: #2b2110; border-radius: 8px; border: 2px solid #8a6a3b;
+  padding: 5px 9px; font-size: 14px;
+}
+.lane-card.enemy-card { background: linear-gradient(#f2d7c9, #e0bda6); border-color: #8a4a3b; }
+.lane-card .lc-power { font-size: 21px; font-weight: bold; min-width: 58px; text-align: center; white-space: nowrap; }
+.lane-card .lc-name { font-weight: bold; line-height: 1.15; }
+.lane-card .lc-sub { font-size: 12px; color: #5e4a26; }
+.empty-slot {
+  border: 2px dashed #ffffff33; border-radius: 8px; padding: 12px;
+  text-align: center; color: #bcd8ea; font-size: 13px; background: #00000033;
+}
+
+/* ---------- the player's hand ---------- */
+#hand { display: flex; gap: 10px; justify-content: center; min-height: 178px; }
+.hand-card {
+  width: 150px; height: 178px; position: relative;
+  background: linear-gradient(#fdf6e0, #efdfba);
+  color: #2b2110; border-radius: 12px; border: 3px solid #8a6a3b;
+  padding: 8px 10px; cursor: pointer; text-align: left;
+  box-shadow: 0 6px 14px #000a;
+  transition: transform 0.12s ease;
+  font-family: inherit;
+}
+.hand-card:hover { transform: translateY(-8px); }
+.hand-card.selected { transform: translateY(-16px); border-color: #f2c14e; box-shadow: 0 0 0 3px #f2c14e, 0 14px 22px #000c; }
+.hand-card.unaffordable { filter: grayscale(0.7) brightness(0.75); }
+.hc-top { display: flex; justify-content: space-between; align-items: flex-start; }
+.hc-cost {
+  background: #14648f; color: #dff6ff; border-radius: 50%;
+  width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;
+  font-size: 18px; font-weight: bold; border: 2px solid #8fdcff;
+}
+.hc-power { font-size: 34px; font-weight: bold; line-height: 1; color: #7a2e1d; }
+.hc-power small { font-size: 12px; letter-spacing: 0.5px; }
+.hc-suit { font-size: 30px; text-align: center; line-height: 1.1; }
+.hc-name { font-size: 15.5px; font-weight: bold; text-align: center; line-height: 1.15; min-height: 36px; }
+.hc-tide { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: bold; margin-top: 2px; white-space: nowrap; }
+.hc-flood { color: #0d6ea8; }
+.hc-drain { color: #b06a12; }
+.hc-text { font-size: 11.5px; color: #5e4a26; text-align: center; line-height: 1.25; margin-top: 3px; }
+.hc-key {
+  position: absolute; top: -9px; left: -9px; background: #f2c14e; color: #1c1408;
+  border-radius: 50%; width: 22px; height: 22px; font-size: 13px; font-weight: bold;
+  display: flex; align-items: center; justify-content: center; border: 2px solid #8a6a3b;
+}
+#status { text-align: center; font-size: 15.5px; color: #ffe9a8; min-height: 22px; }
+
+/* ---------- overlays: title, voyage, draft, feats, win, loss ---------- */
+#overlay {
+  position: fixed; inset: 0; background: #04101acc;
+  display: flex; align-items: center; justify-content: center; z-index: 20;
+}
+#overlay[hidden] { display: none; }
+#panel {
+  width: 1060px; max-height: 680px; overflow-y: auto;
+  background: linear-gradient(#12334d, #0a2236);
+  border: 2px solid #c9a86a; border-radius: 16px; padding: 22px 28px;
+  box-shadow: 0 24px 60px #000d;
+}
+#panel-head { display: flex; justify-content: space-between; align-items: center; }
+#panel-title { font-size: 34px; color: #f2c14e; }
+#panel-body { margin-top: 12px; font-size: 16px; line-height: 1.5; color: #e9e2cf; }
+#panel-body h3 { color: #8fdcff; margin: 14px 0 6px; font-size: 19px; }
+.big-twist { font-size: 23px; line-height: 1.4; color: #dff2ff; }
+.big-twist b.f { color: #5ec8f2; } .big-twist b.d { color: #e0a458; }
+.count-strip { display: flex; gap: 12px; margin: 16px 0; }
+.count-box {
+  flex: 1; text-align: center; background: #0a2e47; border: 1px solid #38617e;
+  border-radius: 12px; padding: 12px 6px;
+}
+.count-box b { display: block; font-size: 36px; color: #f2c14e; }
+.count-box span { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: #b9cdd9; }
+.mode-grid { display: flex; gap: 10px; margin: 14px 0; }
+.mode-card {
+  flex: 1; text-align: left; padding: 14px; border-radius: 12px;
+  background: linear-gradient(#1b4562, #12334d); border: 1px solid #c9a86a88;
+}
+.mode-card b { display: block; font-size: 19px; color: #ffe9a8; margin-bottom: 4px; }
+.mode-card span { font-size: 13.5px; color: #cfe3ee; }
+.port-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin: 10px 0; }
+.port-cell {
+  background: #0d2c42; border: 1px solid #38617e; border-radius: 8px;
+  padding: 7px 8px; font-size: 12px; line-height: 1.3; color: #cfe3ee;
+}
+.port-cell b { color: #ffe9a8; display: block; font-size: 12.5px; }
+.port-cell.done { border-color: #8fe3b0; background: #123a2e; }
+.port-cell.next { border-color: #f2c14e; box-shadow: 0 0 0 1px #f2c14e; }
+.feat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.feat-cell {
+  background: #0d2c42; border: 1px solid #38617e; border-radius: 9px; padding: 9px 11px;
+  font-size: 13px; color: #a9c3d4;
+}
+.feat-cell b { display: block; color: #cfe3ee; font-size: 14.5px; }
+.feat-cell.unlocked { border-color: #f2c14e; color: #ffe9a8; background: #2e2a12; }
+.feat-cell.unlocked b { color: #f2c14e; }
+.draft-row { display: flex; gap: 14px; justify-content: center; margin: 16px 0; }
+.end-banner { text-align: center; padding: 8px 0 2px; }
+.end-banner .end-icon { font-size: 74px; line-height: 1; }
+.end-banner h3 { font-size: 30px; margin: 8px 0 4px; }
+.win-text { color: #8fe3b0 !important; }
+.lose-text { color: #ff9d8a !important; }
+.end-stats { display: flex; gap: 12px; justify-content: center; margin: 14px 0; }
+.refit-row { display: flex; gap: 12px; margin: 12px 0; }
+.refit-card { flex: 1; text-align: left; padding: 14px; border-radius: 12px; }
+.refit-card b { display: block; font-size: 17px; color: #ffe9a8; margin-bottom: 4px; }
+.panel-actions { display: flex; gap: 12px; justify-content: center; margin-top: 16px; }
+.panel-actions button { font-size: 17px; padding: 11px 24px; font-weight: bold; }
+.howto { display: flex; gap: 12px; margin: 12px 0; }
+.howto div {
+  flex: 1; background: #0d2c42; border: 1px solid #38617e; border-radius: 10px;
+  padding: 11px 13px; font-size: 14px; color: #cfe3ee;
+}
+.howto b { color: #ffe9a8; display: block; margin-bottom: 3px; font-size: 15px; }

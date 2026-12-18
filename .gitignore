@@ -1,0 +1,12 @@
+out/
+out2/
+kit/
+kit.tar.gz
+transcripts.tar.gz
+bundle.log
+check.log
+muse-usage.jsonl
+prompt-scheduled.txt
+STATE.md
+finish-card.sh
+submit-output.txt
