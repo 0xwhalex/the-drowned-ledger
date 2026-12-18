@@ -670,3 +670,80 @@ button { font-family: inherit; cursor: pointer; }
 .row.cards-3 .lane-card { width: 128px; height: 168px; margin: 0 2px; }
 .row.cards-1 .lane-card { width: 154px; height: 186px; }
 .clash-burst small { display: none; }
+
+/* ---------- v4: the table fits the frame ----------
+   V3's cover failed at thumbnail size for arithmetic reasons, not
+   taste: two 180px card rows inside a 382px canal must overlap,
+   the hand's quadratic arc pushed its ends below the frame, and a
+   100px damage numeral sat on the paintings. V4 gives the canals
+   the height the captain bar was wasting, sizes every row so a
+   clear channel of water runs between the crews, keeps the whole
+   hand inside the frame, and puts clash damage on a brass plaque
+   in that channel instead of over the art. The flood stops being
+   a flat teal slab: it turns translucent, catches light in
+   caustic bands, and lets the drowned painting show through. */
+
+#enemy-bar { height: 110px; padding-top: 6px; }
+#captain-portrait { width: 92px; height: 98px; }
+.intent-card { width: 66px; height: 90px; }
+.intent-text b { font-size: 23px; }
+.card-back { width: 54px; height: 76px; }
+
+#lanes { height: 398px; }
+.row-enemy { top: 36px; }
+.row-player { bottom: 8px; }
+.lane-card { width: 132px; height: 160px; }
+.row.cards-1 .lane-card { width: 140px; height: 166px; }
+.row.cards-3 .lane-card { width: 118px; height: 152px; }
+.row.cards-4 .lane-card, .row.cards-5 .lane-card { width: 92px; height: 132px; margin: 0 1px; }
+.lane-card .pc-name { font-size: 13.5px; }
+.lane-card .pc-power { font-size: 26px; }
+.lane-card.clash-up { transform: translateY(-6px) rotate(-1.5deg); }
+.lane-card.clash-down { transform: translateY(6px) rotate(1.5deg); }
+.accord { font-size: 13.5px; z-index: 14; }
+.accord-player { bottom: 2px; }
+.accord-enemy { top: 2px; }
+
+/* flood with depth: translucent water over the drowned quay,
+   light breaking in bands, foam where the crest lands */
+.water-body {
+  background:
+    repeating-linear-gradient(174deg, transparent 0 26px, #bdf1ff26 30px 33px, transparent 38px 64px),
+    repeating-linear-gradient(186deg, transparent 0 44px, #ffffff1f 48px 50px, transparent 56px 96px),
+    radial-gradient(120% 60% at 50% 0%, #7fe6ff66, transparent 62%),
+    linear-gradient(#2fc4e859, #0f7fb873 38%, #07557f8c 74%, #043c66a8),
+    url('art/harbour.webp') 18% 92% / 290% auto;
+  background-blend-mode: screen, screen, screen, normal, normal;
+}
+.lane.deep .water-body { filter: saturate(1.3) brightness(1.14); }
+.crest { height: 40px; }
+
+/* damage as a harbour plaque in the channel, not a billboard */
+.clash-burst {
+  background: linear-gradient(#2a0f0ae8, #160a10e0);
+  border: 2px solid #f2c14e; border-radius: 16px;
+  padding: 4px 18px 7px; box-shadow: 0 12px 30px #000c, 0 0 26px #ff5a3c44;
+}
+.clash-burst.ours { border-color: #2ee6a8; box-shadow: 0 12px 30px #000c, 0 0 26px #2ee6a844; }
+.clash-burst b, .clash-burst.ours b {
+  font-size: 56px; line-height: 1;
+  text-shadow: 0 2px 0 #8a1c0c, 0 5px 14px #000c;
+}
+.clash-burst .spray { width: 300px; height: 130px; }
+.clash-burst .spray.s2 { width: 360px; height: 150px; }
+.clash-burst .clash-score { margin-top: 2px; font-size: 17px; padding: 1px 12px; }
+.lane-vs span { font-size: 26px; }
+
+/* the hand lives inside the frame, ends and all */
+#status { top: 506px; font-size: 14.5px; }
+#player-bar { height: 212px; }
+#hand { height: 212px; padding-bottom: 10px; }
+.hand-card {
+  width: 138px; height: 174px; margin: 0 -8px;
+  transform: rotate(calc((var(--i) - (var(--n, 5) - 1) / 2) * 2.4deg));
+}
+.hand-card .pc-name { font-size: 15px; }
+.hand-card .pc-text { font-size: 10.5px; }
+.hand-card .pc-power { font-size: 27px; }
+.hand-card:hover { transform: translateY(-22px) rotate(0) scale(1.09); }
+.hand-card.selected { transform: translateY(-28px) rotate(0) scale(1.12); }
