@@ -39,7 +39,7 @@ await page.setViewport({ width: 1280, height: 720 });
 const errors = [], requests = [];
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 page.on('pageerror', (e) => errors.push(String(e)));
-page.on('request', (r) => { if (!r.url().startsWith(`http://localhost:${PORT}`)) requests.push(r.url()); });
+page.on('request', (r) => { if (/^https?:/.test(r.url()) && !r.url().startsWith(`http://localhost:${PORT}`)) requests.push(r.url()); });
 
 const SHOTS = [
   ['1-table.jpg', '?shot=cover'],
@@ -50,7 +50,7 @@ const SHOTS = [
 for (const [name, query] of SHOTS) {
   await page.goto(`http://localhost:${PORT}/${query}`, { waitUntil: 'networkidle0' });
   await new Promise((r) => setTimeout(r, 700));
-  await page.screenshot({ path: path.join(OUT, name), type: 'jpeg', quality: 86 });
+  await page.screenshot({ path: path.join(OUT, name), type: 'jpeg', quality: 80 });
   console.log(name, statSync(path.join(OUT, name)).size, 'bytes');
 }
 

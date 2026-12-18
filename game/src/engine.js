@@ -97,9 +97,9 @@ export function newDuel(opts = {}) {
     enemyLife: HARBOUR_LIFE + captain.lifeBonus + (hazard.enemyLife || 0),
     playerShield: 0,
     enemyShield: 0,
-    maxInk: 3 + (hazard.energy || 0),
-    ink: 3 + (hazard.energy || 0),
-    enemyInk: 3,
+    maxInk: 4 + (hazard.energy || 0),
+    ink: 4 + (hazard.energy || 0),
+    enemyInk: 4,
     lanes: [0, 1, 2].map(() => ({
       water: hazard.startWater || 0,
       player: [],
@@ -159,6 +159,25 @@ export function drawEnemy(state, n) {
   }
 }
 
+// House Accord: cards of one harbour house fight as a crew. Every
+// card in a same-house group of two or more adds +2, so a Kraken pair
+// is worth +4 and a Kraken trio +6 on top of their printed power.
+// The accord is why hands are worth reading before you flood: the
+// tide decides where you can afford to keep a crew together.
+export function accordFor(cards) {
+  const byHouse = new Map();
+  for (const card of cards) byHouse.set(card.house, (byHouse.get(card.house) || 0) + 1);
+  const crews = [...byHouse.entries()]
+    .filter(([, n]) => n >= 2)
+    .map(([house, count]) => ({ house, count, bonus: count * 2 }));
+  return { crews, bonus: crews.reduce((sum, c) => sum + c.bonus, 0) };
+}
+
+export function laneAccord(state, laneIdx, side) {
+  const lane = state.lanes[laneIdx];
+  return accordFor(side === 'player' ? lane.player : lane.enemy);
+}
+
 // Effective fighting power of one side of a lane. Flooded water
 // (positive) arms the player; drained water (negative) arms the
 // captain. That asymmetry is the whole game.
@@ -166,7 +185,7 @@ export function lanePower(state, laneIdx, side) {
   const lane = state.lanes[laneIdx];
   const cards = side === 'player' ? lane.player : lane.enemy;
   if (!cards.length) return 0;
-  const base = cards.reduce((sum, c) => sum + c.power, 0);
+  const base = cards.reduce((sum, c) => sum + c.power, 0) + accordFor(cards).bonus;
   if (side === 'player') return Math.max(0, base + Math.max(0, lane.water) - lane.playerWeaken);
   return Math.max(0, base + Math.max(0, -lane.water) - lane.weaken);
 }
@@ -354,7 +373,16 @@ export function clashLanes(state) {
     }
     if (dealt >= 10) state.stats.bigClashes = 1;
     if (dealt >= 15) state.stats.hugeClashes = 1;
-    results.push({ lane: laneIdx, mine, theirs, dealt });
+    // Keep the whole moment: who fought, at what water, with which
+    // crews. The table replays the clash from this record, so the
+    // splash the player sees is the clash the engine resolved.
+    results.push({
+      lane: laneIdx, mine, theirs, dealt,
+      winner: mine > theirs ? 'player' : theirs > mine ? 'enemy' : null,
+      water: lane.water,
+      player: [...lane.player], enemy: [...lane.enemy],
+      accordPlayer: accordFor(lane.player), accordEnemy: accordFor(lane.enemy),
+    });
     state.discard.push(...lane.player);
     state.enemyDiscard.push(...lane.enemy);
     lane.player = [];
@@ -365,7 +393,53 @@ export function clashLanes(state) {
     if (lane.water > 0) lane.water--;
     if (lane.water < 0) lane.water++;
   }
+  state.lastClash = results;
   return results;
+}
+
+// The clerk's tide-read: try every affordable (card, lane) play on a
+// deep copy of the duel and keep the one that leaves the best table —
+// harbour damage threatened, lanes won, crews kept together, the
+// captain's telegraphed lane answered, and no lane handed over for
+// free by the drain. A real search over the real rules, not a tip
+// table, so it stays honest when hazards bend the water.
+export function bestPlay(state) {
+  if (state.phase !== 'play') return null;
+  const tableScore = (s) => {
+    let score = (s.playerLife - state.playerLife) * 2
+      - (s.enemyLife - state.enemyLife) * 3 + s.playerShield;
+    for (let i = 0; i < 3; i++) {
+      const mine = lanePower(s, i, 'player');
+      const theirs = lanePower(s, i, 'enemy');
+      if (mine > theirs) score += (mine - theirs) * 3 + 2;
+      else if (theirs > mine) score -= (theirs - mine) * 3;
+      score += s.lanes[i].water * 0.4;
+      // The captain has promised a card here: answering it counts.
+      if (state.intent && state.intent.lane === i && mine > 0) score += 2;
+    }
+    return score;
+  };
+  let best = null;
+  state.hand.forEach((card, handIndex) => {
+    if (card.cost > state.ink) return;
+    for (let lane = 0; lane < 3; lane++) {
+      const copy = JSON.parse(JSON.stringify(state));
+      copy.rand = rng(state.seed + state.turn * 131 + lane);
+      const played = playCard(copy, handIndex, lane);
+      if (!played.ok) continue;
+      const score = tableScore(copy) - card.cost * 0.2;
+      if (!best || score > best.score) {
+        const crew = laneAccord(copy, lane, 'player');
+        best = {
+          handIndex, lane, score, card,
+          drain: card.drain > 0 ? drainLane(card, lane) : null,
+          accord: crew.bonus,
+          water: copy.lanes[lane].water,
+        };
+      }
+    }
+  });
+  return best;
 }
 
 // End the player's turn: captain plays the intent (and a second card
@@ -378,17 +452,21 @@ export function endTurn(state) {
     const { handIndex, lane } = state.intent;
     playEnemyCard(state, handIndex, lane);
   }
-  if (state.captain.aggression >= 0.8) {
+  // Then the captain keeps spending ink on the best remaining plays,
+  // bold temperaments first. The intent stays honest — it is always
+  // the first card down — but a deep duel fills all three canals.
+  const extraPlays = state.captain.aggression >= 0.8 ? 2 : 1;
+  for (let n = 0; n < extraPlays; n++) {
     const extra = planIntent(state);
-    if (extra) playEnemyCard(state, extra.handIndex, extra.lane);
+    if (!extra || !playEnemyCard(state, extra.handIndex, extra.lane)) break;
   }
   const results = clashLanes(state);
   checkEnd(state);
   if (state.phase !== 'play') return results;
   state.turn++;
-  state.maxInk = Math.min(6, state.maxInk + (state.turn % 2 === 0 ? 1 : 0));
+  state.maxInk = Math.min(9, state.maxInk + 1);
   state.ink = state.maxInk;
-  state.enemyInk = Math.min(6, 3 + Math.floor(state.turn / 2));
+  state.enemyInk = Math.min(8, 3 + state.turn);
   drawCards(state, HAND_SIZE - state.hand.length + 1);
   drawEnemy(state, HAND_SIZE - state.enemyHand.length + 1);
   planIntent(state);

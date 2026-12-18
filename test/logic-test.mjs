@@ -7,7 +7,7 @@ import {
 import {
   newDuel, playCard, endTurn, lanePower, drainLane, draftOffers,
   voyageRoute, refitOffers, evaluateFeats, foldDuelIntoLifetime,
-  dailySeed, WATER_MIN, WATER_MAX,
+  dailySeed, WATER_MIN, WATER_MAX, accordFor, laneAccord, bestPlay, planIntent,
 } from '../game/src/engine.js';
 
 let checks = 0;
@@ -194,6 +194,56 @@ function autoPlay(seed, captainId, portId) {
   const s = autoPlay(31, 10, 10);
   const folded = foldDuelIntoLifetime({}, s);
   ok(folded.cardsPlayed > 0 && folded.floods > 0, 'lifetime folds duel stats');
+}
+
+// House Accord, the tide-read search, and the clash record.
+{
+  const pick = (h, r, e) => CARD_POOL[h * 72 + r * 6 + e];
+  ok(accordFor([pick(4, 8, 0)]).bonus === 0, 'a lone card has no accord');
+  ok(accordFor([pick(4, 8, 0), pick(4, 5, 0)]).bonus === 4, 'a kraken pair is +4');
+  ok(accordFor([pick(4, 8, 0), pick(4, 5, 0), pick(4, 2, 0)]).bonus === 6, 'a trio is +6');
+  ok(accordFor([pick(4, 8, 0), pick(5, 5, 0)]).bonus === 0, 'mixed houses do not accord');
+  ok(accordFor([pick(4, 8, 0), pick(4, 5, 0), pick(5, 8, 0), pick(5, 2, 0)]).bonus === 8,
+    'two crews stack');
+
+  const s = newDuel({ seed: 20261218, captainId: 59, portId: 24 });
+  s.lanes.forEach((l) => { l.water = 0; });
+  s.lanes[0].player = [pick(4, 8, 0), pick(4, 5, 0)]; // 5 + 4 + accord 4
+  ok(lanePower(s, 0, 'player') === 13, 'accord rides inside lane power');
+  ok(laneAccord(s, 0, 'player').crews[0].house === 4, 'the crew names its house');
+
+  // The tide-read finds the crew play and never suggests the unaffordable.
+  s.ink = 9;
+  s.hand = [pick(4, 2, 0), pick(9, 11, 1)];
+  const hint = bestPlay(s);
+  ok(hint && hint.card.cost <= s.ink, 'tide-read only suggests affordable plays');
+  ok(hint.lane >= 0 && hint.lane <= 2, 'tide-read names a real canal');
+  s.ink = 1;
+  ok(bestPlay(s).card.cost <= 1, 'tide-read respects a thin ink pool');
+  s.hand = [pick(9, 11, 1)];
+  ok(bestPlay(s) === null, 'tide-read admits when nothing is affordable');
+
+  // A deep duel fills the canals: ink grows, the captain plays more
+  // than the promised card, and the clash record keeps the moment.
+  const d = newDuel({ seed: 20261218, captainId: 59, portId: 24 });
+  d.turn = 7; d.maxInk = 9; d.ink = 9; d.enemyInk = 8;
+  d.playerLife = 26; d.playerShield = 2; d.enemyLife = 30;
+  d.lanes.forEach((l, i) => { l.water = [1, 0, -1][i]; });
+  d.hand = [pick(4, 9, 0), pick(4, 5, 0), pick(5, 5, 3), pick(8, 1, 0),
+    pick(9, 10, 1), pick(0, 10, 2), pick(2, 8, 0)];
+  d.enemyHand = [pick(11, 8, 0), pick(11, 7, 0), pick(4, 3, 0), pick(11, 5, 0), pick(4, 8, 4)];
+  planIntent(d);
+  const promised = d.enemyHand[d.intent.handIndex];
+  playCard(d, 0, 0); playCard(d, 0, 0); playCard(d, 0, 2); playCard(d, 0, 1);
+  const clash = endTurn(d);
+  ok(clash[0].water === 3 && clash[0].dealt === 17 && clash[0].winner === 'player',
+    'the kraken crew floods canal 1 to +3 and hits for 17');
+  ok(clash[1].water === -3 && clash[1].winner === 'enemy' && clash[1].dealt >= 10,
+    'the drained middle canal feeds the wreck crew');
+  ok(clash.some((r) => r.enemy.includes(promised)), 'the promised intent really got played');
+  ok(clash.reduce((n, r) => n + r.enemy.length, 0) >= 2, 'a bold captain fills more than one canal');
+  ok(d.lastClash === clash, 'the engine keeps the clash record for the replay');
+  ok(d.ink === d.maxInk && d.maxInk <= 9, 'ink refills and stays capped');
 }
 
 console.log(`logic-test: ${checks} checks passed — 864 cards, 96 captains, 48 ports, 36 feats, tide rules proven.`);

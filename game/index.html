@@ -9,56 +9,62 @@
 </head>
 <body>
 <div id="stage">
-  <header id="topbar">
-    <div id="title-block">
-      <h1>⚓ The Drowned Ledger</h1>
-      <p id="tagline">every card you play <b class="flood-word">floods one lane</b> and <b class="drain-word">drains another</b> — 864 cards · 96 captains · 48 ports · 36 feats</p>
+  <!-- The harbour itself is the table: captain above, three tide
+       canals across the middle, your hand fanned along the quay. -->
+  <header id="enemy-bar">
+    <div id="captain-cluster">
+      <div id="captain-portrait" aria-hidden="true">
+        <div class="life-orb enemy"><span id="enemy-life">30</span></div>
+      </div>
+      <div id="enemy-identity">
+        <div id="captain-name">—</div>
+        <div id="port-line">—</div>
+        <div id="hazard-line">—</div>
+      </div>
     </div>
-    <nav id="modes" aria-label="Game modes"></nav>
-    <div id="top-buttons">
-      <button id="btn-voyage" title="Voyage map (V)">🗺 Voyage</button>
-      <button id="btn-feats" title="Feats (F)">🏆 Feats</button>
-      <button id="btn-help" title="How to play (H)">? Help</button>
-    </div>
+    <div id="enemy-hand" aria-label="Opponent hand"></div>
+    <div id="intent-box" aria-label="Captain intent"></div>
+    <button id="btn-menu" title="Modes, voyage map, feats, ledger, help">☰</button>
   </header>
 
-  <main id="table">
-    <section id="board">
-      <div id="enemy-bar" class="harbour-bar enemy">
-        <div class="harbour-life"><span id="enemy-life">30</span><label>enemy harbour</label></div>
-        <div id="captain-portrait" aria-hidden="true"></div>
-        <div id="enemy-identity">
-          <div id="captain-name">—</div>
-          <div id="port-line">—</div>
+  <main id="lanes" aria-label="Three tide lanes"></main>
+
+  <p id="status">Pick a card, then a lane. Flooding arms your cards there — draining exposes the neighbour.</p>
+
+  <footer id="player-bar">
+    <div id="player-cluster">
+      <div class="life-orb player"><span id="player-life">30</span><label>harbour</label></div>
+      <div id="player-chips">
+        <div id="ink-box"><label>ink</label><span id="ink"></span></div>
+        <div class="chip-row">
+          <span class="chip" title="Shield absorbs harbour damage">🛡 <b id="shield">0</b></span>
+          <span class="chip" title="Salvage buys refits">⚙ <b id="salvage">0</b></span>
+          <span class="chip" title="Turn">◐ <b id="turn">1</b></span>
         </div>
-        <div id="enemy-hand" aria-label="Opponent hand"></div>
-        <div id="intent-box"><label>captain intent</label><span id="intent">—</span></div>
       </div>
+    </div>
+    <div id="hand" aria-label="Your hand"></div>
+    <div id="actions">
+      <button id="btn-hint" title="The clerk reads the tide and marks the strongest play (T)">✦ Tide-read</button>
+      <button id="btn-end" title="End turn (E)">CLASH<span>end turn ▸</span></button>
+    </div>
+  </footer>
 
-      <div id="lanes" aria-label="Three tide lanes"></div>
-
-      <div id="player-bar" class="harbour-bar player">
-        <div class="harbour-life"><span id="player-life">30</span><label>your harbour</label></div>
-        <div id="ink-box"><label>ink</label><span id="ink">●●●</span></div>
-        <div id="shield-box"><label>shield</label><span id="shield">0</span></div>
-        <div id="salvage-box"><label>salvage</label><span id="salvage">0</span></div>
-        <div id="turn-box"><label>turn</label><span id="turn">1</span></div>
-        <button id="btn-end" title="End turn (E)">End turn ▸ clash</button>
-      </div>
-
-      <div id="hand" aria-label="Your hand"></div>
-      <p id="status">Pick a card, then a lane. Flooding arms your cards there — draining exposes the neighbour.</p>
-    </section>
-
-    <aside id="side">
-      <h2>Harbour ledger</h2>
-      <div id="ledger"></div>
-      <div id="side-foot">
-        <p id="progress-line"></p>
-        <p class="keys">1–7 pick card · ←→ lane · Enter play · E end turn · V voyage · F feats · H help</p>
-      </div>
-    </aside>
-  </main>
+  <aside id="drawer" hidden>
+    <div id="drawer-head"><h2>⚓ The Drowned Ledger</h2><button id="drawer-close">✕</button></div>
+    <p id="drawer-tag">every card you play <b class="flood-word">floods one lane</b> and <b class="drain-word">drains another</b></p>
+    <nav id="modes" aria-label="Game modes"></nav>
+    <div id="drawer-buttons">
+      <button id="btn-voyage">🗺 Voyage map <small>V</small></button>
+      <button id="btn-feats">🏆 Feats <small>F</small></button>
+      <button id="btn-help">? How to play <small>H</small></button>
+      <button id="btn-title">⚓ Title screen</button>
+    </div>
+    <h3>Harbour ledger</h3>
+    <div id="ledger"></div>
+    <p id="progress-line"></p>
+    <p class="keys">1–7 pick card · ←→ lane · Enter play · T tide-read · E clash · V voyage · F feats · H help</p>
+  </aside>
 
   <div id="overlay" hidden>
     <div id="panel">

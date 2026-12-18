@@ -5,12 +5,11 @@
 
 import {
   newDuel, playCard, endTurn, planIntent, draftOffers, voyageRoute, refitOffers,
-  evaluateFeats, foldDuelIntoLifetime, dailySeed, rng,
+  evaluateFeats, foldDuelIntoLifetime, dailySeed, rng, bestPlay,
 } from './engine.js';
 import { COUNTS, FEATS, MODES, PORTS, CAPTAINS, CARD_POOL } from './data.js';
-import { renderTable, handCardHTML, houseLegendHTML } from './render.js';
+import { renderTable, handCardHTML, houseLegendHTML, showCardHTML } from './render.js';
 import { sfx } from './audio.js';
-import { splashHTML } from './art.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -37,7 +36,7 @@ let mode = 'voyage';
 let voyage = null; // { seed, route, leg, pickedIds, playerLife, salvage, shield }
 let draft = null; // { seed, round, picked }
 let endlessStreak = 0;
-const ui = { selectedCard: 0, selectedLane: 1, status: '' };
+const ui = { selectedCard: 0, selectedLane: 1, status: '', clash: null, hint: null };
 
 function fitStage() {
   const scale = Math.min(1, innerWidth / 1280, innerHeight / 720);
@@ -45,9 +44,10 @@ function fitStage() {
 }
 addEventListener('resize', fitStage);
 
-function showOverlay(title, html) {
+function showOverlay(title, html, full = false) {
   $('panel-title').textContent = title;
   $('panel-body').innerHTML = html;
+  $('panel').classList.toggle('full', full);
   $('overlay').hidden = false;
 }
 function hideOverlay() { $('overlay').hidden = true; }
@@ -80,7 +80,10 @@ function startDuel(opts, statusLine) {
   if (opts.startShield) state.playerShield += opts.startShield;
   ui.selectedCard = 0;
   ui.selectedLane = 1;
+  ui.clash = null;
+  ui.hint = null;
   hideOverlay();
+  $('drawer').hidden = true;
   refresh(statusLine ||
     `Duel at ${state.port.name}. Pick a card, then a lane — flood arms yours, the drain exposes the neighbour.`);
   sfx.bell();
@@ -151,32 +154,30 @@ function showDraft() {
 }
 
 // ---------- title, voyage map, feats, help ----------
-function countStrip() {
-  return `<div class="count-strip">
-    <div class="count-box"><b>${COUNTS.cards}</b><span>cards<br>12 houses × 12 ranks × 6 tides</span></div>
-    <div class="count-box"><b>${COUNTS.captains}</b><span>captains<br>8 factions × 12 temperaments</span></div>
-    <div class="count-box"><b>${COUNTS.ports}</b><span>ports<br>8 coasts × 6 hazards</span></div>
-    <div class="count-box"><b>${COUNTS.feats}</b><span>feats<br>to enter in the ledger</span></div>
-  </div>`;
-}
-
+// The title is the port itself, with three real cards from the pool
+// fanned over the canals. Counts support the twist; they don't lead.
 function showTitle() {
-  showOverlay('⚓ The Drowned Ledger', `
-    ${splashHTML('title')}
-    <p class="big-twist">The old port sank, but its clerks still duel for the harbours.
-    <b class="f">Every card you play floods its lane</b> — your cards there fight harder —
-    and <b class="d">drains a neighbouring lane</b>, where yours are exposed and the captain's feed.
-    Drown the enemy harbour (30 → 0) before yours goes under.</p>
-    ${countStrip()}
-    <div class="howto">
-      <div><b>1 · Pick a card</b>Cost in ink (blue), power in  PWR, suit of its harbour house. The arrows are the tide it brings.</div>
-      <div><b>2 · Pick a lane</b>▲ floods that lane for you. ◀ ▶ drains the neighbour — plan which lane you can afford to expose.</div>
-      <div><b>3 · End the turn</b>The captain plays the telegraphed intent, then all three lanes clash for harbour damage.</div>
-    </div>
-    <div class="mode-grid">${MODES.map((m) =>
-      `<button class="mode-card" data-start="${m.id}"><b>${m.name}</b><span>${m.text}</span></button>`).join('')}
-    </div>
-    <p style="text-align:center;color:#a9c3d4">The twelve houses: ${houseLegendHTML()}</p>`);
+  const pick = (h, r, e) => CARD_POOL[h * 72 + r * 6 + e];
+  showOverlay('The Drowned Ledger', `
+    <div class="scene">
+      <div class="title-heroes">
+        ${showCardHTML(pick(5, 11, 0), 'h0')}
+        ${showCardHTML(pick(4, 11, 0), 'h1')}
+        ${showCardHTML(pick(9, 10, 1), 'h2')}
+      </div>
+      <div class="title-copy">
+        <div class="title-kicker">⚓ a tide-gate card duel</div>
+        <h1>THE<br><em>DROWNED</em><br>LEDGER</h1>
+        <p class="title-twist">Every card you play <b class="f">floods its canal</b> — and
+        <b class="d">drains the one beside it</b>, where your crew stands exposed in the mud.
+        Drown the captain's harbour before the water takes yours.</p>
+        <p class="title-counts"><b>${COUNTS.cards}</b> cards of 12 houses · <b>${COUNTS.captains}</b> captains who show their hand ·
+        <b>${COUNTS.ports}</b> ports · crews, drafts, refits, <b>${COUNTS.feats}</b> feats</p>
+      </div>
+      <div class="title-modes">${MODES.map((m) =>
+        `<button class="mode-card" data-start="${m.id}"><b>${m.name}</b><span>${m.text}</span></button>`).join('')}
+      </div>
+    </div>`, true);
   document.querySelectorAll('[data-start]').forEach((el) =>
     el.addEventListener('click', () => startMode(el.dataset.start)));
 }
@@ -220,8 +221,12 @@ function showHelp() {
     <b>Salvage</b> buys refits between voyage ports. House rules fire on every card:
     Lantern/Bell draw, Anchor/Rope shield, Kraken/Storm damage, Coral mend,
     Ledger/Pearl salvage, Gull ink, Salt/Wreck weaken.</p>
+    <p style="margin-top:10px"><b>House Accord:</b> cards of one house in one canal fight as a crew —
+    every card in the crew adds +2, so a Kraken pair is +4 before the water counts.
+    The captain's crews work the same way, which is why the drained canal matters.
+    <b>Tide-read (T)</b> searches every play you can afford and marks the strongest.</p>
     <p style="margin-top:10px"><b>Keys:</b> 1–7 pick a card · ←/→ choose lane · Enter play ·
-    E end turn · V voyage map · F feats · H help · Esc close panel.</p>
+    T tide-read · E clash · V voyage map · F feats · H help · Esc close.</p>
     <p style="margin-top:10px;color:#a9c3d4">Captains are honest: the intent shown is the card they will play,
     unless Ledger Fog hides it. ${CAPTAINS.length} captains, ${PORTS.length} ports — no two voyages alike.</p>`);
 }
@@ -230,11 +235,11 @@ function showHelp() {
 function endStatsHTML() {
   const s = state.stats;
   return `<div class="end-stats">
-    <div class="count-box"><b>${Math.max(0, state.playerLife)}</b><span>your harbour left</span></div>
-    <div class="count-box"><b>${state.turn}</b><span>turns</span></div>
-    <div class="count-box"><b>${s.floods}</b><span>lanes flooded</span></div>
-    <div class="count-box"><b>${s.drains}</b><span>lanes drained</span></div>
-    <div class="count-box"><b>${state.salvage}</b><span>salvage</span></div>
+    <div class="end-stat"><b>${Math.max(0, state.playerLife)}</b><span>harbour left</span></div>
+    <div class="end-stat"><b>${state.turn}</b><span>turns</span></div>
+    <div class="end-stat"><b>${s.floods}</b><span>canals flooded</span></div>
+    <div class="end-stat"><b>${s.drains}</b><span>canals drained</span></div>
+    <div class="end-stat"><b>${state.salvage}</b><span>salvage</span></div>
   </div>`;
 }
 
@@ -278,20 +283,28 @@ function showWin() {
       });
     }, 0);
   }
-  showOverlay('🌊 Harbour drowned — you win', `
-    ${splashHTML('win')}
-    <div class="end-banner"><div class="end-icon">🏆⚓</div>
-    <h3 class="win-text">${state.port.name} is yours</h3>
-    <p>${state.captain.name} of the ${state.captain.faction} strikes their colours.
-    The clerks enter it in the ledger: flooded, drained, drowned.</p></div>
-    ${endStatsHTML()}${refit}
-    <div class="panel-actions">
-      ${inVoyage && !lastLeg ? '<button id="end-next">Sail on without refit ▸</button>' : ''}
-      ${lastLeg ? '<button id="end-next">🏆 Voyage complete — sail again</button>' : ''}
-      ${mode === 'endless' ? '<button id="end-next">Next captain ▸</button>' : ''}
-      <button id="end-again">New duel</button>
-      <button id="end-title">Title</button>
-    </div>`);
+  const pick = (h, r, e) => CARD_POOL[h * 72 + r * 6 + e];
+  showOverlay('Harbour drowned — you win', `
+    <div class="scene win">
+      <div class="end-hero">${showCardHTML(pick(4, 11, 0))}</div>
+      <div class="end-copy">
+        <div class="title-kicker">🌊 the tide came in for you</div>
+        <h1>${state.port.name}<br>is yours</h1>
+        <p class="end-story">${state.captain.name} of the ${state.captain.faction} strikes their colours
+        as the last canal goes over the quay. The clerks enter it in the ledger:
+        flooded, drained, drowned.</p>
+        ${endStatsHTML()}
+      </div>
+      <div class="end-bottom">${refit}
+        <div class="end-actions">
+          ${inVoyage && !lastLeg ? '<button class="big-action primary" id="end-next">Sail on without refit ▸</button>' : ''}
+          ${lastLeg ? '<button class="big-action primary" id="end-next">🏆 Voyage complete — sail again</button>' : ''}
+          ${mode === 'endless' ? '<button class="big-action primary" id="end-next">Next captain ▸</button>' : ''}
+          <button class="big-action" id="end-again">New duel</button>
+          <button class="big-action" id="end-title">Title</button>
+        </div>
+      </div>
+    </div>`, true);
   const next = $('end-next');
   if (next) next.addEventListener('click', () => {
     if (mode === 'endless') {
@@ -316,17 +329,25 @@ function advanceVoyage() {
 }
 
 function showLoss() {
-  showOverlay('🌊 Your harbour drowns — defeat', `
-    ${splashHTML('loss')}
-    <div class="end-banner"><div class="end-icon">🪦🌊</div>
-    <h3 class="lose-text">The ledger closes on ${state.port.name}</h3>
-    <p>${state.captain.name} floods the last lane and your harbour goes under.
-    Every drain you played exposed a neighbour — the water remembers.</p></div>
-    ${endStatsHTML()}
-    <div class="panel-actions">
-      <button id="end-retry">Duel again</button>
-      <button id="end-title">Title</button>
-    </div>`);
+  const pick = (h, r, e) => CARD_POOL[h * 72 + r * 6 + e];
+  showOverlay('Your harbour drowns — defeat', `
+    <div class="scene loss">
+      <div class="end-hero">${showCardHTML(pick(11, 11, 1))}</div>
+      <div class="end-copy">
+        <div class="title-kicker">🌊 the water remembers</div>
+        <h1>The ledger closes<br>on ${state.port.name}</h1>
+        <p class="end-story">${state.captain.name} floods the last canal and your harbour goes under,
+        lamps first. Every drain you played exposed a neighbour — the captain
+        only had to wait for the mud.</p>
+        ${endStatsHTML()}
+      </div>
+      <div class="end-bottom">
+        <div class="end-actions">
+          <button class="big-action primary" id="end-retry">Duel again ▸</button>
+          <button class="big-action" id="end-title">Title</button>
+        </div>
+      </div>
+    </div>`, true);
   $('end-retry').addEventListener('click', () => startMode(mode));
   $('end-title').addEventListener('click', showTitle);
 }
@@ -340,6 +361,7 @@ function tryPlay(handIndex, laneIdx) {
     return;
   }
   sfx.play();
+  ui.hint = null;
   setTimeout(() => sfx.flood(), 90);
   ui.selectedCard = Math.min(ui.selectedCard, Math.max(0, state.hand.length - 1));
   refresh(`${result.card.name} floods lane ${laneIdx + 1}. ` +
@@ -348,16 +370,41 @@ function tryPlay(handIndex, laneIdx) {
 }
 
 function tryEndTurn() {
-  if (!state || state.phase !== 'play') return;
+  if (!state || state.phase !== 'play' || ui.clash) return;
   const results = endTurn(state);
   sfx.clash();
   const dealt = results.reduce((sum, r) => sum + r.dealt, 0);
   if (dealt > 0) setTimeout(() => sfx.damage(), 160);
   ui.selectedCard = 0;
-  refresh(state.phase === 'play'
-    ? `Turn ${state.turn}. The captain intends: ${state.fog ? 'hidden by fog' : 'see the red ring'}.`
-    : '');
-  if (state.phase !== 'play') setTimeout(finishDuel, 650);
+  ui.hint = null;
+  // Replay the clash the engine just resolved — the same cards, the
+  // same water, the same damage — before the canals empty.
+  ui.clash = results;
+  const lines = results.filter((r) => r.dealt).map((r) =>
+    `canal ${r.lane + 1} ${r.winner === 'player' ? 'yours' : 'theirs'} −${r.dealt}`);
+  refresh(lines.length ? `🌊 The tide clashes: ${lines.join(' · ')}` : 'The water holds both sides.');
+  setTimeout(() => {
+    ui.clash = null;
+    if (state.phase !== 'play') { finishDuel(); return; }
+    refresh(`Turn ${state.turn}. ${state.fog
+      ? 'Fog covers the far quay — no intent to read.'
+      : 'The captain has promised the next card, top right. Flood with that in mind.'}`);
+  }, 1650);
+}
+
+// The clerk's tide-read: the engine searches every play you can
+// afford and marks the one that leaves the best table.
+function tryHint() {
+  if (!state || state.phase !== 'play' || ui.clash) return;
+  const best = bestPlay(state);
+  if (!best) { refresh('No card you can afford — clash and draw.'); return; }
+  ui.hint = best;
+  ui.selectedCard = best.handIndex;
+  ui.selectedLane = best.lane;
+  sfx.select();
+  refresh(`✦ Tide-read: ${best.card.name} into canal ${best.lane + 1}` +
+    (best.accord ? ` — the crew makes an Accord +${best.accord}` : '') +
+    (best.drain !== null ? `, and canal ${best.drain + 1} is the drain you can afford.` : '.'));
 }
 
 document.addEventListener('click', (event) => {
@@ -377,12 +424,16 @@ document.addEventListener('click', (event) => {
 });
 
 $('btn-end').addEventListener('click', tryEndTurn);
-$('btn-voyage').addEventListener('click', showVoyage);
-$('btn-feats').addEventListener('click', showFeats);
-$('btn-help').addEventListener('click', showHelp);
+$('btn-hint').addEventListener('click', tryHint);
+$('btn-menu').addEventListener('click', () => { $('drawer').hidden = !$('drawer').hidden; });
+$('drawer-close').addEventListener('click', () => { $('drawer').hidden = true; });
+$('btn-voyage').addEventListener('click', () => { $('drawer').hidden = true; showVoyage(); });
+$('btn-feats').addEventListener('click', () => { $('drawer').hidden = true; showFeats(); });
+$('btn-help').addEventListener('click', () => { $('drawer').hidden = true; showHelp(); });
+$('btn-title').addEventListener('click', () => { $('drawer').hidden = true; showTitle(); });
 
 document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape') { hideOverlay(); return; }
+  if (event.key === 'Escape') { hideOverlay(); $('drawer').hidden = true; return; }
   if (!$('overlay').hidden) return;
   const key = event.key.toLowerCase();
   if (key >= '1' && key <= '7') {
@@ -396,14 +447,15 @@ document.addEventListener('keydown', (event) => {
     tryPlay(ui.selectedCard, ui.selectedLane);
   } else if (key === 'e' || key === ' ') {
     event.preventDefault(); tryEndTurn();
-  } else if (key === 'v') showVoyage();
+  } else if (key === 't') tryHint();
+  else if (key === 'v') showVoyage();
   else if (key === 'f') showFeats();
   else if (key === 'h' || key === '?') showHelp();
 });
 
 // Mode buttons in the top bar.
 $('modes').innerHTML = MODES.map((m) =>
-  `<button data-mode="${m.id}" title="${m.text}">${m.name}</button>`).join('');
+  `<button data-mode="${m.id}" title="${m.text}">${m.name}<small>${m.id === 'voyage' ? '12 ports' : m.id === 'draft' ? '10 picks' : m.id === 'daily' ? 'seeded' : m.id === 'endless' ? 'survive' : 'one harbour'}</small></button>`).join('');
 document.querySelectorAll('#modes button').forEach((el) =>
   el.addEventListener('click', () => startMode(el.dataset.mode)));
 
@@ -412,42 +464,37 @@ document.querySelectorAll('#modes button').forEach((el) =>
 // played through playCard, water actually moved, life actually lost.
 // Nothing here is a mockup — the same screens a player reaches.
 function stageCover() {
-  startDuel({ seed: 20261218, mode: 'voyage', captainId: 47, portId: 13, salvage: 14 },
-    'Blue lanes are flooded for you, brown lanes drained and exposed — every card moves two lanes. End the turn to clash.');
-  // Two honest plays so the table shows flooded + drained lanes,
-  // cards lying in lanes, and a hand still to play.
-  state.ink = 9;
-  state.maxInk = 9;
-  // A real mid-duel hand, picked from the pool and played through
-  // the engine: kraken and coral commit, the rest stay in hand.
+  // Turn seven against the Kraken Court's harbourmaster, played all
+  // the way through the engine and frozen inside the clash replay:
+  // the Kraken crew floods canal 1 to +3 and hits for 17, while the
+  // Wreck crew feeds on the canal that flood drained to mud. Hands,
+  // ink and water are a plausible deep-duel state; every number on
+  // screen after that is the engine's own.
+  startDuel({ seed: 20261218, mode: 'voyage', captainId: 59, portId: 24, salvage: 14 });
   const pick = (h, r, e) => CARD_POOL[h * 72 + r * 6 + e];
-  state.hand = [pick(4, 9, 0), pick(5, 7, 5), pick(9, 10, 1),
-    pick(0, 6, 2), pick(11, 8, 4), pick(2, 5, 0), pick(10, 7, 5)];
-  playCard(state, 0, 0);
-  playCard(state, 0, 1);
-  state.ink = 2;
-  state.maxInk = 5;
-  // A captain card already committed to the drained lane.
-  if (state.intent) {
-    const card = state.enemyHand.splice(state.intent.handIndex, 1)[0];
-    state.lanes[2].enemy.push(card);
-    state.lanes[2].water = -2;
-    state.lanes[0].water = Math.max(state.lanes[0].water, 2);
-    planIntent(state); // fresh honest intent from the remaining hand
-  }
-  while (state.hand.length < 5 && state.deck.length) state.hand.push(state.deck.pop());
-  state.enemyLife = 21;
-  state.playerLife = 24;
-  state.turn = 4;
-  state.log.push('Lane 1 flooded +2: your cards there fight at +2.');
-  state.log.push('Lane 3 drained −2: the captain feeds on the exposed lane.');
-  ui.selectedCard = 0;
-  ui.selectedLane = 1;
-  refresh(ui.status);
+  state.turn = 7;
+  state.maxInk = 9;
+  state.ink = 9;
+  state.enemyInk = 8;
+  state.playerLife = 26;
+  state.playerShield = 2;
+  state.enemyLife = 30;
+  state.lanes.forEach((l, i) => { l.water = [1, 0, -1][i]; }); // last turn's tide
+  state.hand = [pick(4, 9, 0), pick(4, 5, 0), pick(5, 5, 3), pick(8, 1, 0),
+    pick(9, 10, 1), pick(0, 10, 2), pick(2, 8, 0)];
+  state.enemyHand = [pick(11, 8, 0), pick(11, 7, 0), pick(4, 3, 0),
+    pick(11, 5, 0), pick(4, 8, 4)];
+  planIntent(state); // the captain promises a card, honestly
+  playCard(state, 0, 0); // Captain of Kraken floods canal 1
+  playCard(state, 0, 0); // Quartermaster joins the crew: Accord +4
+  playCard(state, 0, 2); // Coral takes the far canal
+  playCard(state, 0, 1); // a Salt rigger is left in the draining middle
+  ui.clash = endTurn(state); // intent, extra plays, all three clashes
+  refresh('🌊 Canal 1 drowns their harbour for 17 — the Wrecks feed on the mud that flood drained.');
 }
 
 function stageEnd(won) {
-  startDuel({ seed: 777, mode: 'voyage', captainId: 47, portId: 13, salvage: 18 });
+  startDuel({ seed: 777, mode: 'voyage', captainId: 59, portId: 24, salvage: 18 });
   voyage = { seed: 99, route: voyageRoute(99), leg: 3, pickedIds: null, playerLife: 30, salvage: 18, shield: 0 };
   mode = 'voyage';
   state.turn = 7;
