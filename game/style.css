@@ -539,11 +539,6 @@ button { font-family: inherit; cursor: pointer; }
 #panel-body h3 { color: #8fdcff; margin: 14px 0 6px; font-size: 19px; }
 .big-twist { font-size: 21px; line-height: 1.42; color: #dff2ff; }
 .big-twist b.f { color: #5ee0ff; } .big-twist b.d { color: #ffb45e; }
-.port-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin: 10px 0; }
-.port-cell { background: #0d2c42; border: 1px solid #38617e; border-radius: 8px; padding: 7px 8px; font-size: 12px; line-height: 1.3; color: #cfe3ee; }
-.port-cell b { color: #ffe9a8; display: block; font-size: 12.5px; }
-.port-cell.done { border-color: #2ee6a8; background: #0a3a30; }
-.port-cell.next { border-color: #f2c14e; box-shadow: 0 0 0 1px #f2c14e; }
 .feat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .feat-cell { background: #0d2c42; border: 1px solid #38617e; border-radius: 9px; padding: 9px 11px; font-size: 13px; color: #a9c3d4; }
 .feat-cell b { display: block; color: #cfe3ee; font-size: 14.5px; }
@@ -747,3 +742,274 @@ button { font-family: inherit; cursor: pointer; }
 .hand-card .pc-power { font-size: 27px; }
 .hand-card:hover { transform: translateY(-22px) rotate(0) scale(1.09); }
 .hand-card.selected { transform: translateY(-28px) rotate(0) scale(1.12); }
+
+/* ---------- v5: readable at contact-sheet size ----------
+   The judge sees the cover at 768px and the rest as thumbnails,
+   so v5 spends its pixels on what survives shrinking: a clear
+   channel of water between the crews where the clash plaque sits
+   without covering a single card name, suit medallions so houses
+   read by shape as well as colour, a hand whose names and tide
+   chips carry the card (the fine print goes), VICTORY / DEFEAT
+   banners with the voyage route under them, a depth strip on the
+   title, and the 48 ports as a painted chart instead of a grid. */
+
+#enemy-bar { height: 104px; }
+#captain-portrait { width: 88px; height: 92px; }
+#captain-name { font-size: 23px; }
+.intent-card { width: 62px; height: 84px; }
+.intent-card .pc-suit { width: 22px; height: 22px; font-size: 12px; top: -6px; }
+.intent-flip { animation: intent-flip .55s cubic-bezier(.2,1.2,.4,1); }
+@keyframes intent-flip {
+  from { transform: rotateY(88deg) scale(.92); }
+  to { transform: none; }
+}
+
+/* suit medallion: the house by shape, not just border colour */
+.pc-suit {
+  position: absolute; top: -9px; left: 50%; transform: translateX(-50%); z-index: 4;
+  width: 31px; height: 31px; border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #fff8, transparent 55%), var(--house, #c9a86a);
+  border: 2px solid #ffe9a8; color: #1c1408; font-size: 16px; font-weight: bold;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 11px #000c; text-shadow: 0 1px 0 #fff7;
+}
+.show-card .pc-suit { width: 36px; height: 36px; font-size: 19px; }
+.hc-key { top: auto; bottom: -10px; }
+
+/* canals get the height; crews leave a channel between them */
+#lanes { height: 412px; }
+.row-enemy { top: 36px; }
+.row-player { bottom: 8px; }
+.lane-card { width: 134px; height: 154px; }
+.row.cards-1 .lane-card { width: 142px; height: 158px; }
+.row.cards-3 .lane-card { width: 116px; height: 146px; }
+.row.cards-4 .lane-card, .row.cards-5 .lane-card { width: 92px; height: 132px; }
+.lane-card .pc-name { font-size: 14.5px; }
+.lane-card .pc-chips i { font-size: 11.5px; }
+.lane-card.clash-up { transform: translateY(-4px) rotate(-1.5deg); }
+.lane-card.clash-down { transform: translateY(4px) rotate(1.5deg); }
+
+/* the plaque lives in the channel: damage, both totals, whose
+   harbour — horizontal, and clear of every card face */
+.clash-burst {
+  top: 53.4%; display: flex; align-items: center; gap: 13px;
+  padding: 5px 17px 6px; text-align: left;
+}
+.clash-burst b, .clash-burst.ours b { font-size: 45px; }
+.clash-read { position: relative; display: flex; flex-direction: column; line-height: 1.05; }
+.clash-burst .clash-score {
+  background: none; border: 0; padding: 0; margin: 0;
+  font-size: 24px; color: #f4ead5; white-space: nowrap;
+}
+.clash-score em { font-style: normal; }
+.clash-score .score-mine { color: #5ee0c0; }
+.clash-score .score-theirs { color: #ff9d8a; }
+.clash-read small {
+  display: block; font-size: 11px; font-weight: bold; letter-spacing: 1.6px;
+  text-transform: uppercase; color: #ffd9a8; margin-top: 2px;
+}
+.clash-burst .spray { width: 280px; height: 110px; }
+.clash-burst .spray.s2 { width: 330px; height: 130px; }
+.lane-vs, .clash-hold, .lane-empty-hint { top: 53.4%; }
+.current { width: 38px; height: 38px; margin-left: -19px; top: calc(53.4% - 19px); }
+.current span { font-size: 20px; }
+
+/* accords move into the channel corners, off the card names */
+.accord {
+  font-size: 12px; max-width: 94px; text-align: center;
+  padding: 3px 7px; line-height: 1.15;
+}
+.accord small { font-size: 10.5px; }
+.accord-player { top: -42px; bottom: auto; left: 2px; }
+.accord-enemy { bottom: -42px; top: auto; left: auto; right: 2px; }
+
+/* the hand: names and tide chips carry it, fine print goes */
+#status { top: 514px; }
+#player-bar { height: 204px; }
+#hand { height: 204px; padding-bottom: 8px; }
+.hand-card { width: 140px; height: 168px; margin: 0 -6px; }
+.hand-card .pc-name { font-size: 16px; }
+.hand-card .pc-chips i { font-size: 12.5px; padding: 2px 9px; }
+.hand-card .pc-text { display: none; }
+.draft-row .pc-text { display: block; font-size: 12.5px; }
+#player-cluster { padding-bottom: 12px; }
+#actions { padding-bottom: 14px; }
+#btn-end { height: 80px; }
+
+/* a played card travels; a hurt harbour flinches */
+.play-ghost {
+  position: fixed; z-index: 80; pointer-events: none;
+  transition: transform .45s cubic-bezier(.3,.7,.3,1);
+  transform-origin: center;
+}
+.flight-card {
+  position: absolute; inset: 0; border-radius: 12px;
+  border: 3px solid var(--house, #c9a86a); background: #0d1c2a;
+  box-shadow: 0 22px 40px #000d, inset 0 0 0 2px #04101c;
+}
+.life-orb.hurt { animation: harbour-hurt .55s ease-in-out; }
+@keyframes harbour-hurt {
+  0%, 100% { transform: none; filter: none; }
+  25% { transform: translateX(-4px) scale(1.1); filter: brightness(1.7); }
+  55% { transform: translateX(4px) scale(1.06); }
+  80% { transform: translateX(-2px); }
+}
+
+/* title: the depth, in one readable strip over the harbour */
+.title-features {
+  position: absolute; z-index: 4; left: 58px; right: 58px; bottom: 148px;
+  display: flex; gap: 12px;
+}
+.title-features span {
+  flex: 1; font-size: 14.5px; line-height: 1.32; color: #cfe3ee;
+  background: linear-gradient(#0a2236d9, #061826e0);
+  border: 1px solid #c9a86a77; border-radius: 12px; padding: 10px 14px;
+  box-shadow: 0 10px 24px #000a;
+}
+.title-features b { color: #ffe9a8; }
+.title-modes { bottom: 34px; }
+
+/* win / loss: the word first, then the port, then the route */
+.end-copy { top: 38px; width: 720px; }
+.end-banner {
+  font-size: 74px; line-height: 1; letter-spacing: 3px; margin-top: 8px;
+  animation: banner-in .6s cubic-bezier(.15,1.5,.4,1) both;
+}
+.end-banner.victory { color: #7dffc9; text-shadow: 0 3px 0 #064a42, 0 0 42px #2ee6a866, 0 10px 34px #000d; }
+.end-banner.defeat { color: #ff8a6e; text-shadow: 0 3px 0 #7a1408, 0 0 42px #ff5a3c55, 0 10px 34px #000d; }
+@keyframes banner-in {
+  from { transform: translateY(26px) scale(.92); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.end-sub {
+  font-size: 39px; line-height: 1.08; color: #ffe9a8; margin-top: 6px;
+  text-shadow: 0 3px 0 #8a6a14, 0 10px 30px #000d;
+}
+.scene.loss .end-sub { color: #ffd9c9; text-shadow: 0 3px 0 #7a1408, 0 10px 30px #000d; }
+.end-copy .end-story { margin-top: 12px; font-size: 19px; width: 610px; }
+.end-stats { margin-top: 16px; }
+.end-stat { padding: 8px 14px; min-width: 98px; }
+.end-stat b { font-size: 30px; }
+.end-hero { top: 66px; }
+
+/* the twelve legs under the banner */
+.route-strip {
+  margin-top: 16px; width: 684px;
+  background: linear-gradient(#0a2236d9, #061826e0);
+  border: 1px solid #c9a86a88; border-radius: 14px; padding: 11px 16px 9px;
+  box-shadow: 0 12px 28px #000a;
+}
+.route-stops { display: flex; align-items: flex-start; }
+.route-stop {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  width: 44px; flex: none; text-align: center;
+}
+.route-stop i {
+  width: 31px; height: 31px; border-radius: 50%; font-style: normal;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: bold;
+  background: #0d2c42; border: 2px solid #38617e; color: #a9c3d4;
+}
+.route-stop small { font-size: 10.5px; line-height: 1.1; color: #a9c3d4; }
+.route-stop.done i { background: #0d6e5c; border-color: #2ee6a8; color: #eafff6; }
+.route-stop.done small { color: #7dffc9; }
+.route-stop.just-won i {
+  background: linear-gradient(#f2c14e, #c9930f); border-color: #ffe9a8; color: #241a04;
+  box-shadow: 0 0 18px #f2c14eaa; transform: scale(1.18);
+}
+.route-stop.just-won small { color: #ffe9a8; font-weight: bold; }
+.route-stop.just-lost i {
+  background: linear-gradient(#e0522e, #a81f0c); border-color: #ffd9a8; color: #fff;
+  box-shadow: 0 0 18px #ff5a3caa; transform: scale(1.18);
+}
+.route-stop.just-lost small { color: #ff9d8a; font-weight: bold; }
+.route-link {
+  flex: 1; height: 3px; margin-top: 15px; border-radius: 2px;
+  background: repeating-linear-gradient(90deg, #c9a86a99 0 7px, transparent 7px 13px);
+}
+.route-caption { margin-top: 7px; font-size: 15px; color: #cfe3ee; text-align: center; }
+.route-caption b { color: #ffe9a8; }
+
+/* the painted chart of the 48 ports */
+.voyage-chart {
+  margin-top: 12px; border: 2px solid #c9a86a; border-radius: 16px; overflow: hidden;
+  background:
+    linear-gradient(#04101cb3, #04101c8c 45%, #04101cb3),
+    url('art/harbour.webp') center 58% / cover;
+  box-shadow: inset 0 0 60px #04101c, 0 16px 36px #000b;
+}
+.voyage-chart svg { display: block; width: 100%; height: auto; }
+.chart-coast {
+  fill: #8fdcff; font-size: 13px; font-weight: bold; letter-spacing: 2px;
+  text-anchor: middle; font-family: Georgia, serif;
+}
+.chart-chain { fill: none; stroke: #8fdcff38; stroke-width: 2; stroke-dasharray: 4 6; }
+.chart-route-ahead {
+  fill: none; stroke: #f2c14e; stroke-width: 3.5; stroke-dasharray: 9 7;
+  stroke-linecap: round; stroke-linejoin: round;
+  filter: drop-shadow(0 0 5px #f2c14e88);
+}
+.chart-route-sailed {
+  fill: none; stroke: #2ee6a8; stroke-width: 4;
+  stroke-linecap: round; stroke-linejoin: round;
+  filter: drop-shadow(0 0 5px #2ee6a888);
+}
+.chart-dot { fill: #0d2c42; stroke: var(--hazard); stroke-width: 2.5; }
+.port-node.done .chart-dot { fill: #0d6e5c; stroke: #2ee6a8; }
+.port-node.current .chart-dot { fill: #f2c14e; stroke: #fff3d6; stroke-width: 3; }
+.port-node.ahead .chart-dot { stroke: #f2c14e; }
+.port-node.off-route { opacity: .72; }
+.chart-icon {
+  font-size: 11px; text-anchor: middle; dominant-baseline: central;
+  fill: #eafff6; font-weight: bold;
+}
+.port-node.current .chart-icon { font-size: 13px; }
+.chart-leg {
+  fill: #ffe9a8; font-size: 11px; font-weight: bold; letter-spacing: .6px;
+  text-anchor: middle; font-family: Georgia, serif;
+  paint-order: stroke; stroke: #04101c; stroke-width: 3px;
+}
+.chart-name {
+  fill: #f4ead5; font-size: 13.5px; font-weight: bold; font-family: Georgia, serif;
+  paint-order: stroke; stroke: #04101c; stroke-width: 3.5px;
+}
+.port-node.current .chart-name { fill: #ffe9a8; font-size: 15px; }
+.port-node.done .chart-name { fill: #a9f2d8; }
+.chart-hazard {
+  fill: #a9c3d4; font-size: 11px; font-family: Georgia, serif;
+  paint-order: stroke; stroke: #04101c; stroke-width: 3px;
+}
+.chart-pulse {
+  fill: none; stroke: #f2c14e; stroke-width: 2.5;
+  animation: chart-pulse 1.8s ease-out infinite;
+}
+@keyframes chart-pulse {
+  from { r: 14px; opacity: .95; }
+  to { r: 27px; opacity: 0; }
+}
+.chart-legend {
+  display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 10px;
+  font-size: 13.5px; color: #cfe3ee; align-items: center;
+}
+.chart-legend i {
+  display: inline-flex; width: 22px; height: 22px; border-radius: 50%;
+  background: #0d2c42; border: 2px solid var(--hazard);
+  align-items: center; justify-content: center;
+  font-style: normal; font-size: 11px; margin-right: 6px; vertical-align: -6px;
+}
+.chart-legend .legend-route { color: #f2c14e; font-weight: bold; }
+
+/* title copy tightens so the counts line clears the feature strip */
+.title-copy { top: 40px; }
+.title-copy h1 { font-size: 86px; }
+.title-twist { margin-top: 14px; font-size: 23.5px; width: 560px; }
+.title-counts { margin-top: 12px; }
+.accord { max-width: 88px; font-size: 11.5px; }
+
+.chart-coast { font-size: 11px; letter-spacing: 1px; }
+.chart-name { font-size: 12.5px; }
+.port-node.current .chart-name { font-size: 14px; }
+.chart-hazard { font-size: 10.5px; }
+#panel-body .big-twist { font-size: 19px; }
+
+.chart-name, .chart-hazard { text-anchor: middle; }

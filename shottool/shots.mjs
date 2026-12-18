@@ -106,7 +106,8 @@ if (afterTurn.turn < 2 && afterTurn.phase === 'play') throw new Error('turn did 
 await page.keyboard.press('v');
 await new Promise((r) => setTimeout(r, 300));
 console.log('voyage:', await page.$eval('#panel-title', (el) => el.textContent),
-  'port cells:', await page.$$eval('.port-cell', (els) => els.length));
+  'port nodes:', await page.$$eval('.port-node', (els) => els.length));
+if (await page.$$eval('.port-node', (els) => els.length) !== 48) throw new Error('voyage chart must draw 48 ports');
 await page.keyboard.press('Escape');
 await page.keyboard.press('f');
 await new Promise((r) => setTimeout(r, 300));
@@ -117,6 +118,19 @@ await page.keyboard.press('h');
 await new Promise((r) => setTimeout(r, 300));
 console.log('help:', await page.$eval('#panel-title', (el) => el.textContent));
 await page.keyboard.press('Escape');
+
+// End screens say the word and show the route: VICTORY with the
+// next harbour named, DEFEAT with the lost leg marked.
+for (const [query, word, mark] of [['?shot=win', 'VICTORY', 'next harbour'], ['?shot=loss', 'DEFEAT', 'just-lost']]) {
+  await page.goto(`http://localhost:${PORT}/${query}`, { waitUntil: 'networkidle0' });
+  await new Promise((r) => setTimeout(r, 400));
+  const text = await page.$eval('#panel-body', (el) => el.innerHTML);
+  const stops = await page.$$eval('.route-stop', (els) => els.length);
+  console.log(query, word, text.includes(word), 'route stops:', stops);
+  if (!text.includes(word) || !text.includes(mark) || stops !== 12) {
+    throw new Error(`${query} must show ${word} and the 12-leg route strip`);
+  }
+}
 
 console.log('console/page errors:', errors.length, errors);
 console.log('external requests:', requests.length, requests);

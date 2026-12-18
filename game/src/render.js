@@ -33,6 +33,7 @@ function paintedCard(card, opts = {}) {
     ${cardPaintingHTML(card, 'pc-art')}
     <span class="pc-vignette"></span>
     <span class="pc-cost" title="Ink cost">${card.cost}</span>
+    <span class="pc-suit" title="${HOUSES[card.house].name} house — ${HOUSES[card.house].motto}">${card.suit}</span>
     <span class="pc-power">${card.power}<small>PWR</small></span>
     ${opts.crew ? '<span class="pc-crew" title="House Accord crew">⚓+2</span>' : ''}
     <span class="pc-plate">
@@ -73,7 +74,7 @@ function waterLabel(water) {
 function accordBadge(accord, side) {
   if (!accord.bonus) return '';
   const names = accord.crews.map((c) => `${HOUSES[c.house].name} ×${c.count}`).join(' · ');
-  return `<div class="accord accord-${side}">⚓ ACCORD +${accord.bonus}<small>${names}</small></div>`;
+  return `<div class="accord accord-${side}" title="House Accord: ${names}, +2 per crew card">⚓ ACCORD +${accord.bonus}<small>${names}</small></div>`;
 }
 
 // The centre of a lane: who is winning it, by how much, and what
@@ -88,7 +89,10 @@ function laneCentre(i, mine, theirs, clash) {
     return `<div class="clash-burst ${ours ? 'ours' : 'theirs'}">
       <i class="spray"></i><i class="spray s2"></i>
       <b>−${clash.dealt}</b>
-      <span class="clash-score">${mine} ⚔ ${theirs}</span>
+      <span class="clash-read">
+        <span class="clash-score"><em class="score-mine">${mine}</em> ⚔ <em class="score-theirs">${theirs}</em></span>
+        <small>${ours ? 'their harbour' : 'your harbour'}</small>
+      </span>
     </div>`;
   }
   if (!mine && !theirs) return '<div class="lane-empty-hint">open water</div>';
@@ -177,13 +181,17 @@ export function renderTable(state, ui) {
   // The intent is a real card, shown as one: painting, power, and
   // the lane it is promised to. Fog is the only thing that hides it.
   const box = $('intent-box');
+  const intentKey = state.fog ? 'fog'
+    : state.intent ? `${state.intent.handIndex}:${state.intent.lane}:${state.enemyHand[state.intent.handIndex]?.id}` : 'none';
+  const intentChanged = intentKey !== renderTable.lastIntentKey;
+  renderTable.lastIntentKey = intentKey;
   if (state.fog) {
     box.innerHTML = '<div class="intent-fog">🌫<b>intent hidden</b><small>Ledger Fog covers the far quay</small></div>';
   } else if (state.intent && state.enemyHand[state.intent.handIndex]) {
     const card = state.enemyHand[state.intent.handIndex];
     const a = tideArrows(card);
     box.innerHTML = `
-      <div class="intent-card" style="--house:${card.color}">${paintedCard(card)}</div>
+      <div class="intent-card${intentChanged ? ' intent-flip' : ''}" style="--house:${card.color}">${paintedCard(card)}</div>
       <div class="intent-text">
         <label>⚔ captain plays next</label>
         <b>${card.power} PWR → LANE ${state.intent.lane + 1}</b>
@@ -207,6 +215,12 @@ export function renderTable(state, ui) {
   ledger.scrollTop = ledger.scrollHeight;
 
   if (ui.status) $('status').textContent = ui.status;
+}
+
+// The face of a card in flight from hand to canal, so the play
+// itself is seen travelling instead of teleporting.
+export function flightCardHTML(card) {
+  return `<div class="flight-card" style="--house:${card.color}">${paintedCard(card)}</div>`;
 }
 
 // A real pool card as a showpiece for the title and end screens.

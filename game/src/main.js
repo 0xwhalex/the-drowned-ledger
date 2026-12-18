@@ -8,7 +8,8 @@ import {
   evaluateFeats, foldDuelIntoLifetime, dailySeed, rng, bestPlay,
 } from './engine.js';
 import { COUNTS, FEATS, MODES, PORTS, CAPTAINS, CARD_POOL } from './data.js';
-import { renderTable, handCardHTML, houseLegendHTML, showCardHTML } from './render.js';
+import { renderTable, handCardHTML, houseLegendHTML, showCardHTML, flightCardHTML } from './render.js';
+import { voyageChartHTML, voyageRouteStripHTML } from './voyage-chart.js';
 import { sfx } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
@@ -174,6 +175,12 @@ function showTitle() {
         <p class="title-counts"><b>${COUNTS.cards}</b> cards of 12 houses · <b>${COUNTS.captains}</b> captains who show their hand ·
         <b>${COUNTS.ports}</b> ports · crews, drafts, refits, <b>${COUNTS.feats}</b> feats</p>
       </div>
+      <div class="title-features">
+        <span>⚔ <b>captain shows the next card</b> — plan the drain around it</span>
+        <span>⚓ <b>house Accords</b> — crews fight at +2 a card</span>
+        <span>✦ <b>tide-read</b> — the clerk searches every play</span>
+        <span>🗺 <b>draft · refit · 12-port voyage</b> — wounds carry over</span>
+      </div>
       <div class="title-modes">${MODES.map((m) =>
         `<button class="mode-card" data-start="${m.id}"><b>${m.name}</b><span>${m.text}</span></button>`).join('')}
       </div>
@@ -185,15 +192,10 @@ function showTitle() {
 function showVoyage() {
   const route = voyage ? voyage.route : voyageRoute(42);
   const leg = voyage ? voyage.leg : 0;
-  const routeIds = new Set(route.map((r) => r.portId));
   showOverlay('🗺 The 48 ports of the drowned coast', `
-    <p class="big-twist">Eight coasts, six hazards each. A voyage sails <b class="f">12 of the 48 ports</b>,
-    refitting with salvage between duels; your harbour carries its wounds with it.</p>
-    <div class="port-grid">${PORTS.map((port) => {
-      const legIdx = route.findIndex((r) => r.portId === port.id);
-      const cls = legIdx >= 0 && legIdx < leg ? 'done' : legIdx === leg ? 'next' : '';
-      return `<div class="port-cell ${cls}"><b>${port.name}</b>${port.coast}<br>${port.hazard.name}${routeIds.has(port.id) ? ` · leg ${legIdx + 1}` : ''}</div>`;
-    }).join('')}</div>
+    <p class="big-twist">Eight coasts, six hazards each. A voyage sails <b class="f">12 of the 48 ports</b>
+    in route order, refitting with salvage between duels; your harbour carries its wounds with it.</p>
+    ${voyageChartHTML(route, leg)}
     <div class="panel-actions"><button id="voyage-go">${voyage ? 'Back to the duel' : 'Start a voyage'}</button></div>`);
   $('voyage-go').addEventListener('click', () => {
     if (voyage && state) { hideOverlay(); refresh(); } else startMode('voyage');
@@ -289,11 +291,13 @@ function showWin() {
       <div class="end-hero">${showCardHTML(pick(4, 11, 0))}</div>
       <div class="end-copy">
         <div class="title-kicker">🌊 the tide came in for you</div>
-        <h1>${state.port.name}<br>is yours</h1>
+        <h1 class="end-banner victory">VICTORY</h1>
+        <h2 class="end-sub">${state.port.name} is yours</h2>
         <p class="end-story">${state.captain.name} of the ${state.captain.faction} strikes their colours
         as the last canal goes over the quay. The clerks enter it in the ledger:
         flooded, drained, drowned.</p>
         ${endStatsHTML()}
+        ${inVoyage ? voyageRouteStripHTML(voyage.route, voyage.leg, true) : ''}
       </div>
       <div class="end-bottom">${refit}
         <div class="end-actions">
@@ -335,11 +339,13 @@ function showLoss() {
       <div class="end-hero">${showCardHTML(pick(11, 11, 1))}</div>
       <div class="end-copy">
         <div class="title-kicker">🌊 the water remembers</div>
-        <h1>The ledger closes<br>on ${state.port.name}</h1>
+        <h1 class="end-banner defeat">DEFEAT</h1>
+        <h2 class="end-sub">The ledger closes on ${state.port.name}</h2>
         <p class="end-story">${state.captain.name} floods the last canal and your harbour goes under,
         lamps first. Every drain you played exposed a neighbour — the captain
         only had to wait for the mud.</p>
         ${endStatsHTML()}
+        ${mode === 'voyage' && voyage ? voyageRouteStripHTML(voyage.route, voyage.leg, false) : ''}
       </div>
       <div class="end-bottom">
         <div class="end-actions">
@@ -353,8 +359,50 @@ function showLoss() {
 }
 
 // ---------- playing ----------
+// The played card travels: a ghost of its real face slides and
+// shrinks from the hand into the canal it floods, landing exactly
+// where the engine put it, then hands over to the card on the table.
+function flyPlayedCardToCanal(card, fromRect, laneIdx) {
+  const target = document.querySelector(
+    `.lane[data-lane="${laneIdx}"] .row-player .lane-card:last-child`);
+  if (!fromRect || !target) return;
+  const toRect = target.getBoundingClientRect();
+  const ghost = document.createElement('div');
+  ghost.className = 'play-ghost';
+  ghost.innerHTML = flightCardHTML(card);
+  ghost.style.left = `${fromRect.left}px`;
+  ghost.style.top = `${fromRect.top}px`;
+  ghost.style.width = `${fromRect.width}px`;
+  ghost.style.height = `${fromRect.height}px`;
+  document.body.appendChild(ghost);
+  target.style.visibility = 'hidden';
+  const dx = (toRect.left + toRect.width / 2) - (fromRect.left + fromRect.width / 2);
+  const dy = (toRect.top + toRect.height / 2) - (fromRect.top + fromRect.height / 2);
+  const scale = toRect.width / fromRect.width;
+  requestAnimationFrame(() => {
+    ghost.style.transform = `translate(${dx}px, ${dy}px) scale(${scale}) rotate(-2deg)`;
+  });
+  setTimeout(() => { ghost.remove(); target.style.visibility = ''; }, 470);
+}
+
+// A harbour that just took clash damage flinches, so the life
+// totals changing is something you see happen, not just read.
+function pulseHurtHarbours(results) {
+  const hurt = (selector) => {
+    const orb = document.querySelector(selector);
+    if (!orb) return;
+    orb.classList.remove('hurt');
+    void orb.offsetWidth; // restart the animation
+    orb.classList.add('hurt');
+  };
+  if (results.some((r) => r.winner === 'player' && r.dealt > 0)) hurt('.life-orb.enemy');
+  if (results.some((r) => r.winner === 'enemy' && r.dealt > 0)) hurt('.life-orb.player');
+}
+
 function tryPlay(handIndex, laneIdx) {
   if (!state || state.phase !== 'play') return;
+  const fromEl = document.querySelector(`#hand .hand-card[data-hand="${handIndex}"]`);
+  const fromRect = fromEl ? fromEl.getBoundingClientRect() : null;
   const result = playCard(state, handIndex, laneIdx);
   if (!result.ok) {
     refresh(`Cannot play that: ${result.why}.`);
@@ -366,6 +414,7 @@ function tryPlay(handIndex, laneIdx) {
   ui.selectedCard = Math.min(ui.selectedCard, Math.max(0, state.hand.length - 1));
   refresh(`${result.card.name} floods lane ${laneIdx + 1}. ` +
     (state.phase === 'play' ? 'Play more, or end the turn to clash.' : ''));
+  flyPlayedCardToCanal(result.card, fromRect, laneIdx);
   if (state.phase !== 'play') setTimeout(finishDuel, 650);
 }
 
@@ -383,6 +432,7 @@ function tryEndTurn() {
   const lines = results.filter((r) => r.dealt).map((r) =>
     `canal ${r.lane + 1} ${r.winner === 'player' ? 'yours' : 'theirs'} −${r.dealt}`);
   refresh(lines.length ? `🌊 The tide clashes: ${lines.join(' · ')}` : 'The water holds both sides.');
+  pulseHurtHarbours(results);
   setTimeout(() => {
     ui.clash = null;
     if (state.phase !== 'play') { finishDuel(); return; }
@@ -496,6 +546,7 @@ function stageCover() {
 function stageEnd(won) {
   startDuel({ seed: 777, mode: 'voyage', captainId: 59, portId: 24, salvage: 18 });
   voyage = { seed: 99, route: voyageRoute(99), leg: 3, pickedIds: null, playerLife: 30, salvage: 18, shield: 0 };
+  voyage.route[3] = { portId: 24, captainId: 59 }; // the leg just fought, on the route strip
   mode = 'voyage';
   state.turn = 7;
   state.stats.floods = 11;

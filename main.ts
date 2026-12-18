@@ -7,16 +7,18 @@
 // The game is this directory's game/ folder — plain static files a
 // desktop browser loads offline (index.html, style.css, and ES
 // modules split by job: data.js counted content, engine.js pure
-// seeded rules, render.js the table, audio.js synthesized harbour
-// sounds, main.js modes/overlays/input). No library, no network.
+// seeded rules, render.js the table, voyage-chart.js the painted
+// 48-port chart, audio.js synthesized harbour sounds, main.js
+// modes/overlays/input). No library, no network.
 //
 // This program hands the entry in: it copies game/ and screenshots/
 // from beside this file to /output and writes /output/dossier.json,
 // the summary the judge reads, with the vendored make.fun library.
 // The four screenshots show a mid-duel table (both hands, flooded and
 // drained lanes, readable card values and costs, harbour life
-// totals), the title screen with the counted depth, the win screen
-// with refit choices, and the loss screen.
+// totals), the title screen with the counted depth, the VICTORY
+// screen with its voyage route strip and refit choices, and the
+// DEFEAT screen.
 //
 // Serve it locally with `node serve.ts`, then open
 // http://localhost:8080. Outside the grader's container,

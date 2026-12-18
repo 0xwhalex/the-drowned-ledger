@@ -9,6 +9,7 @@ import {
   voyageRoute, refitOffers, evaluateFeats, foldDuelIntoLifetime,
   dailySeed, WATER_MIN, WATER_MAX, accordFor, laneAccord, bestPlay, planIntent,
 } from '../game/src/engine.js';
+import { voyageChartHTML, voyageRouteStripHTML, portChartPosition } from '../game/src/voyage-chart.js';
 
 let checks = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); checks++; };
@@ -244,6 +245,27 @@ function autoPlay(seed, captainId, portId) {
   ok(clash.reduce((n, r) => n + r.enemy.length, 0) >= 2, 'a bold captain fills more than one canal');
   ok(d.lastClash === clash, 'the engine keeps the clash record for the replay');
   ok(d.ink === d.maxInk && d.maxInk <= 9, 'ink refills and stays capped');
+}
+
+// The painted chart and the end-screen route strip draw the real
+// 48 ports and the real 12-leg route, leg state included.
+{
+  const route = voyageRoute(99);
+  const chart = voyageChartHTML(route, 3);
+  ok((chart.match(/class="port-node /g) || []).length === 48, 'chart draws all 48 ports');
+  ok(PORTS.every((port) => chart.includes(port.name)), 'chart names every port');
+  ok(PORTS.every((port) => chart.includes(port.hazard.name)), 'chart marks every hazard');
+  ok(chart.includes('leg 4') && chart.includes('chart-route-ahead'), 'chart draws the route ahead');
+  const positions = new Set(PORTS.map((port) => {
+    const { x, y } = portChartPosition(port);
+    return `${x},${y}`;
+  }));
+  ok(positions.size === 48, 'every port sits in its own place on the chart');
+  const strip = voyageRouteStripHTML(route, 3, true);
+  ok((strip.match(/class="route-stop /g) || []).length === 12, 'route strip draws 12 legs');
+  ok(strip.includes(PORTS[route[4].portId].name), 'win strip names the next harbour');
+  ok(voyageRouteStripHTML(route, 3, false).includes('just-lost'), 'loss strip marks the lost leg');
+  ok(voyageRouteStripHTML(route, 11, true).includes('All 12 legs'), 'final leg strip closes the voyage');
 }
 
 console.log(`logic-test: ${checks} checks passed — 864 cards, 96 captains, 48 ports, 36 feats, tide rules proven.`);
